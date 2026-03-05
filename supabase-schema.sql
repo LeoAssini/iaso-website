@@ -22,24 +22,32 @@ create policy "competitions_public_read"
 
 create policy "competitions_auth_insert"
   on public.competitions for insert
-  with check (auth.role() = 'authenticated');
+  with check (
+    exists (select 1 from public.profiles where id = auth.uid() and is_admin = true)
+  );
 
 create policy "competitions_auth_update"
   on public.competitions for update
-  using (auth.role() = 'authenticated');
+  using (
+    exists (select 1 from public.profiles where id = auth.uid() and is_admin = true)
+  );
 
 create policy "competitions_auth_delete"
   on public.competitions for delete
-  using (auth.role() = 'authenticated');
+  using (
+    exists (select 1 from public.profiles where id = auth.uid() and is_admin = true)
+  );
 
 
 -- Profiles table
 -- Auto-populated by trigger whenever a user signs in.
 -- Gives the admin a list of known users to attribute memes to.
+-- is_admin = true grants full write access across the app (set manually in the dashboard).
 create table public.profiles (
   id           uuid primary key references auth.users(id) on delete cascade,
   email        text,
-  display_name text
+  display_name text,
+  is_admin     boolean not null default false
 );
 
 alter table public.profiles enable row level security;
@@ -93,12 +101,15 @@ create policy "memes_public_read"
 
 create policy "memes_auth_insert"
   on public.memes for insert
-  with check (auth.role() = 'authenticated');
+  with check (
+    exists (select 1 from public.profiles where id = auth.uid() and is_admin = true)
+  );
 
--- Anyone authenticated can delete (covers both owners and admin moderation)
 create policy "memes_auth_delete"
   on public.memes for delete
-  using (auth.role() = 'authenticated');
+  using (
+    exists (select 1 from public.profiles where id = auth.uid() and is_admin = true)
+  );
 
 
 -- Votes table
@@ -165,11 +176,15 @@ create policy "winners_public_read"
 
 create policy "winners_auth_insert"
   on public.winners for insert
-  with check (auth.role() = 'authenticated');
+  with check (
+    exists (select 1 from public.profiles where id = auth.uid() and is_admin = true)
+  );
 
 create policy "winners_auth_delete"
   on public.winners for delete
-  using (auth.role() = 'authenticated');
+  using (
+    exists (select 1 from public.profiles where id = auth.uid() and is_admin = true)
+  );
 
 
 -- ============================================================
@@ -178,4 +193,13 @@ create policy "winners_auth_delete"
 -- Go to Storage in your Supabase dashboard and create a bucket
 -- named exactly:  memes
 -- Set it to PUBLIC so images are accessible without auth.
+--
+-- Then add an upload policy in the SQL editor:
+--
+-- create policy "memes_storage_insert"
+--   on storage.objects for insert
+--   with check (
+--     bucket_id = 'memes' and
+--     exists (select 1 from public.profiles where id = auth.uid() and is_admin = true)
+--   );
 -- ============================================================
