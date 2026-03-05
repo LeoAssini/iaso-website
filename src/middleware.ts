@@ -34,10 +34,8 @@ export async function middleware(request: NextRequest) {
     data: { user },
   } = await supabase.auth.getUser()
 
-  // Protect /admin — must be logged in AND have the admin email
+  // Protect /admin — must be logged in AND have is_admin = true in profiles
   if (request.nextUrl.pathname.startsWith('/admin')) {
-    const isAdmin = user?.email === process.env.ADMIN_EMAIL
-
     if (!user) {
       const url = request.nextUrl.clone()
       url.pathname = '/login'
@@ -45,7 +43,13 @@ export async function middleware(request: NextRequest) {
       return NextResponse.redirect(url)
     }
 
-    if (!isAdmin) {
+    const { data: profile } = await supabase
+      .from('profiles')
+      .select('is_admin')
+      .eq('id', user.id)
+      .single()
+
+    if (!profile?.is_admin) {
       return NextResponse.redirect(new URL('/', request.url))
     }
   }
