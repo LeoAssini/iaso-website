@@ -1,12 +1,50 @@
 'use client'
 
 import Link from 'next/link'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useLanguage } from '@/contexts/LanguageContext'
+import { createClient } from '@/lib/supabase/client'
+
+type Profile = { display_name: string | null; email: string | null; is_admin: boolean }
+
+function initials(profile: Profile): string {
+  const name = profile.display_name ?? profile.email ?? '?'
+  return name.split(' ').map((w) => w[0]).join('').slice(0, 2).toUpperCase()
+}
 
 export default function Navbar() {
   const [menuOpen, setMenuOpen] = useState(false)
   const { language, t, toggleLanguage } = useLanguage()
+  const [userId, setUserId] = useState<string | null>(null)
+  const [profile, setProfile] = useState<Profile | null>(null)
+
+  // Bug fix: auth detection and profile fetch must be split into two effects.
+  // Supabase's onAuthStateChange fires DURING _initialize(), so calling
+  // getUser()/getSession() or making DB queries inside the callback deadlocks
+  // (they internally wait for _initialize() to finish). By extracting the userId
+  // into state first, the profile fetch runs in a separate React cycle after
+  // initialization has completed.
+
+  useEffect(() => {
+    const supabase = createClient()
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
+      setUserId(session?.user?.id ?? null)
+    })
+    return () => subscription.unsubscribe()
+  }, [])
+
+  useEffect(() => {
+    if (!userId) { setProfile(null); return }
+    const supabase = createClient()
+    supabase
+      .from('profiles')
+      .select('display_name, email, is_admin')
+      .eq('id', userId)
+      .single()
+      .then(({ data }) => setProfile(data ?? null))
+  }, [userId])
+
+  const profileHref = profile?.is_admin ? '/admin' : '/profile'
 
   const links = [
     { href: '/', label: t.nav.home },
@@ -28,7 +66,7 @@ export default function Navbar() {
           </span>
         </Link>
 
-        {/* Desktop nav + language toggle */}
+        {/* Desktop nav + language toggle + profile */}
         <div className="hidden md:flex items-center gap-6">
           <ul className="flex items-center gap-6">
             {links.map((link) => (
@@ -53,9 +91,27 @@ export default function Navbar() {
             <span className="text-slate-300">|</span>
             <span className={language === 'en' ? 'text-iaso-600' : 'text-slate-400'}>EN</span>
           </button>
+
+          {/* Profile avatar */}
+          {profile ? (
+            <Link
+              href={profileHref}
+              className="w-8 h-8 rounded-full bg-iaso-600 text-white text-xs font-bold flex items-center justify-center hover:bg-iaso-800 transition-colors"
+              title={profile.display_name ?? profile.email ?? ''}
+            >
+              {initials(profile)}
+            </Link>
+          ) : (
+            <Link
+              href="/login"
+              className="text-sm font-semibold text-slate-600 hover:text-iaso-600 transition-colors"
+            >
+              {t.nav.login}
+            </Link>
+          )}
         </div>
 
-        {/* Mobile: language toggle + hamburger */}
+        {/* Mobile: language toggle + profile/login + hamburger */}
         <div className="md:hidden flex items-center gap-2">
           <button
             onClick={toggleLanguage}
@@ -66,6 +122,23 @@ export default function Navbar() {
             <span className="text-slate-300">|</span>
             <span className={language === 'en' ? 'text-iaso-600' : 'text-slate-400'}>EN</span>
           </button>
+
+          {profile ? (
+            <Link
+              href={profileHref}
+              className="w-7 h-7 rounded-full bg-iaso-600 text-white text-xs font-bold flex items-center justify-center hover:bg-iaso-800 transition-colors"
+              title={profile.display_name ?? profile.email ?? ''}
+            >
+              {initials(profile)}
+            </Link>
+          ) : (
+            <Link
+              href="/login"
+              className="text-xs font-semibold text-slate-600 hover:text-iaso-600 transition-colors px-2 py-1"
+            >
+              {t.nav.login}
+            </Link>
+          )}
 
           <button
             className="p-2 rounded-md text-slate-600 hover:text-iaso-600 hover:bg-slate-100 transition-colors"
