@@ -59,7 +59,6 @@ const translations = {
     login: {
       title: 'Connexion',
       description: 'Connectez-vous pour voter chaque mois.',
-      google: 'Continuer avec Google',
       github: 'Continuer avec GitHub',
     },
     profile: {
@@ -127,7 +126,6 @@ const translations = {
     login: {
       title: 'Sign in',
       description: 'Sign in to vote each month.',
-      google: 'Continue with Google',
       github: 'Continue with GitHub',
     },
     profile: {
