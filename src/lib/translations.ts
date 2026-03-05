@@ -7,6 +7,7 @@ const translations = {
       about: 'À propos',
       vote: 'Mème du mois',
       winners: 'Palmarès',
+      login: 'Connexion',
     },
     hero: {
       badge: 'Programme de maîtrise',
@@ -61,6 +62,12 @@ const translations = {
       google: 'Continuer avec Google',
       github: 'Continuer avec GitHub',
     },
+    profile: {
+      title: 'Mon profil',
+      memes: 'Mes mèmes',
+      noMemes: "Aucun mème ne vous est attribué pour l'instant.",
+      signOut: 'Déconnexion',
+    },
   },
 
   en: {
@@ -69,6 +76,7 @@ const translations = {
       about: 'About',
       vote: 'Meme of the month',
       winners: 'Winners',
+      login: 'Sign in',
     },
     hero: {
       badge: "Master's Program",
@@ -121,6 +129,12 @@ const translations = {
       description: 'Sign in to vote each month.',
       google: 'Continue with Google',
       github: 'Continue with GitHub',
+    },
+    profile: {
+      title: 'My profile',
+      memes: 'My memes',
+      noMemes: 'No memes attributed to you yet.',
+      signOut: 'Sign out',
     },
   },
 } as const
