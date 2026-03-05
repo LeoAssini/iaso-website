@@ -62,7 +62,7 @@ export default function ProfilePage() {
           .select('id, title, image_url, owner_name, competition_id, competitions(name)')
           .eq('owner_name', prof.display_name)
           .order('created_at', { ascending: false })
-        setMemes((memesData as Meme[]) ?? [])
+        setMemes((memesData as unknown as Meme[]) ?? [])
       }
 
       setLoading(false)
