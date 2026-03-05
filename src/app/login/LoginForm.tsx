@@ -12,10 +12,11 @@ export default function LoginForm({ next }: Props) {
   const supabase = createClient()
 
   const signIn = async (provider: 'google' | 'github') => {
+    document.cookie = `auth_next=${encodeURIComponent(next)}; path=/; max-age=300; samesite=lax`
     await supabase.auth.signInWithOAuth({
       provider,
       options: {
-        redirectTo: `${window.location.origin}/auth/callback?next=${encodeURIComponent(next)}`,
+        redirectTo: `${window.location.origin}/auth/callback`,
       },
     })
   }

@@ -1,43 +1,52 @@
 import { createServerClient } from '@supabase/ssr'
 import { cookies } from 'next/headers'
-import { NextResponse } from 'next/server'
+import { NextResponse, type NextRequest } from 'next/server'
 
 type CookieToSet = { name: string; value: string; options?: object }
 
-export async function GET(request: Request) {
+export async function GET(request: NextRequest) {
   const { searchParams, origin } = new URL(request.url)
   const code = searchParams.get('code')
-  const next = searchParams.get('next') ?? '/'
 
-  if (code) {
-    const cookieStore = await cookies()
+  const cookieStore = await cookies()
+  const rawNext = cookieStore.get('auth_next')?.value
+  const next = rawNext ? decodeURIComponent(rawNext) : '/'
 
-    const supabase = createServerClient(
-      process.env.NEXT_PUBLIC_SUPABASE_URL!,
-      process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
-      {
-        cookies: {
-          getAll() {
-            return cookieStore.getAll()
-          },
-          setAll(cookiesToSet: CookieToSet[]) {
-            cookiesToSet.forEach(({ name, value, options }) =>
-              cookieStore.set(
-                name,
-                value,
-                options as Parameters<typeof cookieStore.set>[2]
-              )
-            )
-          },
+  const errResponse = NextResponse.redirect(`${origin}/?error=auth`)
+  errResponse.cookies.delete('auth_next')
+
+  if (!code) return errResponse
+
+  // Bug fix: session cookies must be written directly onto the redirect response.
+  // Previously, cookies were set via cookieStore (next/headers), but those are NOT
+  // included in a returned NextResponse.redirect(). The browser never received the
+  // session tokens, so the client-side Supabase had no auth state.
+  const response = NextResponse.redirect(`${origin}${next}`)
+  response.cookies.delete('auth_next')
+
+  const supabase = createServerClient(
+    process.env.NEXT_PUBLIC_SUPABASE_URL!,
+    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
+    {
+      cookies: {
+        getAll() {
+          return request.cookies.getAll()
         },
-      }
-    )
-
-    const { error } = await supabase.auth.exchangeCodeForSession(code)
-    if (!error) {
-      return NextResponse.redirect(`${origin}${next}`)
+        setAll(cookiesToSet: CookieToSet[]) {
+          cookiesToSet.forEach(({ name, value, options }) =>
+            response.cookies.set(
+              name,
+              value,
+              options as Parameters<typeof response.cookies.set>[2]
+            )
+          )
+        },
+      },
     }
-  }
+  )
 
-  return NextResponse.redirect(`${origin}/?error=auth`)
+  const { error } = await supabase.auth.exchangeCodeForSession(code)
+  if (error) return errResponse
+
+  return response
 }
