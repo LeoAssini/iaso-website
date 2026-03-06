@@ -49,12 +49,6 @@ export default function Hero() {
           >
             {h.cta1}
           </Link>
-          <Link
-            href="/vote"
-            className="px-8 py-3 border border-slate-600 hover:border-iaso-400 text-slate-300 hover:text-iaso-400 font-semibold rounded-lg transition-colors text-sm"
-          >
-            {h.cta2}
-          </Link>
         </div>
       </div>
 
