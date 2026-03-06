@@ -82,15 +82,16 @@ create trigger on_auth_user_created
 
 
 -- Memes table
--- Each meme belongs to one competition. Uploaded by the admin only.
+-- Each meme optionally belongs to one competition. Uploaded by the admin only.
 -- owner_name is the display name of the meme's creator (denormalized, set by admin).
 create table public.memes (
   id             uuid primary key default gen_random_uuid(),
-  competition_id uuid not null references public.competitions(id) on delete cascade,
+  competition_id uuid references public.competitions(id) on delete set null,
   owner_name     text,
   title          text,
   image_url      text not null,
   storage_path   text not null,
+  vote_count     integer,
   created_at     timestamptz not null default now()
 );
 
@@ -102,6 +103,12 @@ create policy "memes_public_read"
 create policy "memes_auth_insert"
   on public.memes for insert
   with check (
+    exists (select 1 from public.profiles where id = auth.uid() and is_admin = true)
+  );
+
+create policy "memes_auth_update"
+  on public.memes for update
+  using (
     exists (select 1 from public.profiles where id = auth.uid() and is_admin = true)
   );
 
@@ -154,6 +161,23 @@ $$;
 create trigger enforce_vote_limit
   before insert on public.votes
   for each row execute function public.check_vote_limit();
+
+-- Trigger: keep memes.vote_count in sync with the votes table
+create or replace function update_meme_vote_count()
+returns trigger as $$
+begin
+  if TG_OP = 'INSERT' then
+    update public.memes set vote_count = coalesce(vote_count, 0) + 1 where id = NEW.meme_id;
+  elsif TG_OP = 'DELETE' then
+    update public.memes set vote_count = greatest(coalesce(vote_count, 0) - 1, 0) where id = OLD.meme_id;
+  end if;
+  return null;
+end;
+$$ language plpgsql security definer;
+
+create trigger votes_update_meme_count
+  after insert or delete on public.votes
+  for each row execute function update_meme_vote_count();
 
 
 -- Winners table

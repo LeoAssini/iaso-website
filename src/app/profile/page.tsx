@@ -15,7 +15,8 @@ type Meme = {
   image_url: string
   owner_name: string | null
   competition_id: string
-  competitions: { name: string } | null
+  vote_count: number | null
+  competitions: { name: string; is_active: boolean } | null
 }
 
 function initials(profile: Profile): string {
@@ -59,7 +60,7 @@ export default function ProfilePage() {
       if (prof.display_name) {
         const { data: memesData } = await supabase
           .from('memes')
-          .select('id, title, image_url, owner_name, competition_id, competitions(name)')
+          .select('id, title, image_url, owner_name, competition_id, vote_count, competitions(name, is_active)')
           .eq('owner_name', prof.display_name)
           .order('created_at', { ascending: false })
         setMemes((memesData as unknown as Meme[]) ?? [])
@@ -139,6 +140,11 @@ export default function ProfilePage() {
                   </p>
                   {meme.competitions?.name && (
                     <p className="text-xs text-slate-400 mt-0.5 truncate">{meme.competitions.name}</p>
+                  )}
+                  {meme.vote_count !== null && (
+                    <p className="text-xs font-semibold text-slate-500 mt-1">
+                      {t.competitions.voteCount(meme.vote_count)}
+                    </p>
                   )}
                 </div>
               </div>

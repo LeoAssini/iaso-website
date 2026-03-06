@@ -176,28 +176,19 @@ export default function AdminPage() {
 
   async function closeCompetition(comp: Competition) {
     if (!confirm(a.confirmClose(comp.name))) return
-
-    const { data: votes } = await supabase
-      .from('votes')
-      .select('meme_id')
-      .eq('competition_id', comp.id)
-
-    const counts: Record<string, number> = {}
-    for (const vote of votes ?? []) {
-      counts[vote.meme_id] = (counts[vote.meme_id] ?? 0) + 1
-    }
-
-    const { data: memeIds } = await supabase
-      .from('memes')
-      .select('id')
-      .eq('competition_id', comp.id)
-
-    for (const { id } of memeIds ?? []) {
-      await supabase.from('memes').update({ vote_count: counts[id] ?? 0 }).eq('id', id)
-    }
-
     await supabase.from('competitions').update({ is_active: false }).eq('id', comp.id)
     fetchCompetitions()
+  }
+
+  async function deleteAllMemes() {
+    if (!confirm(a.confirmDeleteAllMemes)) return
+    const { data: allMemes } = await supabase.from('memes').select('id, storage_path')
+    if (allMemes && allMemes.length > 0) {
+      const paths = allMemes.map((m) => m.storage_path).filter(Boolean)
+      if (paths.length > 0) await supabase.storage.from('memes').remove(paths)
+      await supabase.from('memes').delete().not('id', 'is', null)
+    }
+    setMemes([])
   }
 
   async function deleteCompetition(comp: Competition) {
@@ -291,6 +282,12 @@ export default function AdminPage() {
               }`}
             >
               {previewMode ? a.adminView : a.userView}
+            </button>
+            <button
+              onClick={deleteAllMemes}
+              className="text-sm text-red-500 hover:text-red-700 border border-red-200 hover:border-red-400 rounded-lg px-4 py-2 transition-colors"
+            >
+              {a.deleteAllMemes}
             </button>
             <button
               onClick={async () => { await supabase.auth.signOut(); router.push('/') }}

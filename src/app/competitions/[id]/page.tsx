@@ -133,6 +133,15 @@ export default function CompetitionGalleryPage() {
 
   const hasVoted = existingVotes.size > 0
   const canVote = competition.is_active && !hasVoted
+  const isClosed = !competition.is_active
+  const podium = isClosed ? memes.slice(0, 3) : []
+  const rest = isClosed ? memes.slice(3) : memes
+
+  const medalStyles: Record<number, { border: string; badge: string }> = {
+    1: { border: 'border-amber-400', badge: 'bg-amber-400 text-white' },
+    2: { border: 'border-slate-400', badge: 'bg-slate-400 text-white' },
+    3: { border: 'border-orange-400', badge: 'bg-orange-400 text-white' },
+  }
 
   return (
     <div className="min-h-screen bg-slate-50 pt-16 pb-32">
@@ -160,6 +169,14 @@ export default function CompetitionGalleryPage() {
           </div>
         </div>
 
+        {/* Congratulations banner */}
+        {isClosed && memes.length > 0 && (
+          <div className="rounded-2xl bg-gradient-to-br from-amber-50 to-yellow-50 border border-amber-200 px-6 py-6 mb-10 text-center">
+            <p className="text-3xl mb-2">🎉</p>
+            <p className="text-lg font-bold text-amber-900">{t.competitions.congrats}</p>
+          </div>
+        )}
+
         {/* Voting banner */}
         {competition.is_active && (
           <div
@@ -182,100 +199,132 @@ export default function CompetitionGalleryPage() {
           </div>
         )}
 
-        {/* Memes section */}
-        <div className="mb-4">
-          <h2 className="text-xs font-semibold text-slate-500 uppercase tracking-widest">
-            {t.competitions.memes}
-          </h2>
-          <p className="text-xs text-slate-400 mt-1">{t.competitions.doubleClickHint}</p>
-        </div>
-
         {memes.length === 0 ? (
           <div className="text-center py-16 border-2 border-dashed border-slate-200 rounded-2xl">
             <p className="text-slate-400 text-sm">{t.competitions.noMemes}</p>
           </div>
         ) : (
-          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-4">
-            {memes.map((meme, index) => {
-              const isVoted = existingVotes.has(meme.id)
-              const isSelected = selected.has(meme.id)
-              const isMaxed = selected.size >= 3 && !isSelected
-              const isClosed = !competition.is_active
-              const rank = isClosed ? index + 1 : null
-
-              const rankStyles: Record<number, { border: string; badge: string }> = {
-                1: { border: 'border-amber-400', badge: 'bg-amber-400 text-white' },
-                2: { border: 'border-slate-400', badge: 'bg-slate-400 text-white' },
-                3: { border: 'border-orange-400', badge: 'bg-orange-400 text-white' },
-              }
-              const rankStyle = rank && rank <= 3 ? rankStyles[rank] : null
-
-              return (
-                <div
-                  key={meme.id}
-                  onDoubleClick={() => setLightbox(meme)}
-                  className={`relative bg-white rounded-xl border-2 overflow-hidden transition-all duration-200 hover:scale-[1.2] hover:z-10 hover:shadow-2xl cursor-pointer ${
-                    rankStyle
-                      ? rankStyle.border
-                      : isVoted
-                      ? 'border-green-400'
-                      : isSelected
-                      ? 'border-iaso-500 shadow-md'
-                      : 'border-slate-200'
-                  }`}
-                >
-                  <div className="bg-slate-100 relative">
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img
-                      src={meme.image_url}
-                      alt={meme.title ?? 'Mème'}
-                      className="w-full h-auto"
-                    />
-                    {rankStyle && (
-                      <div className={`absolute top-2 left-2 w-7 h-7 rounded-full flex items-center justify-center text-xs font-bold ${rankStyle.badge}`}>
-                        {rank}
+          <>
+            {/* Podium — top 3 when closed */}
+            {isClosed && podium.length > 0 && (
+              <div className="mb-10">
+                <h2 className="text-xs font-semibold text-slate-500 uppercase tracking-widest mb-4">
+                  {t.competitions.podium}
+                </h2>
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                  {podium.map((meme, index) => {
+                    const rank = index + 1
+                    const style = medalStyles[rank]
+                    return (
+                      <div
+                        key={meme.id}
+                        onDoubleClick={() => setLightbox(meme)}
+                        className={`bg-white rounded-xl border-2 overflow-hidden cursor-pointer hover:shadow-lg transition-shadow ${style.border}`}
+                      >
+                        <div className="bg-slate-100 relative">
+                          {/* eslint-disable-next-line @next/next/no-img-element */}
+                          <img src={meme.image_url} alt={meme.title ?? 'Mème'} className="w-full h-auto" />
+                          <div className={`absolute top-2 left-2 w-8 h-8 rounded-full flex items-center justify-center text-sm font-bold ${style.badge}`}>
+                            {rank}
+                          </div>
+                        </div>
+                        <div className="p-3">
+                          <p className="text-sm font-medium text-slate-700 truncate">
+                            {meme.title ?? <span className="text-slate-400 italic font-normal">{t.competitions.untitled}</span>}
+                          </p>
+                          {meme.owner_name && (
+                            <p className="text-xs text-slate-400 mt-0.5 truncate">{meme.owner_name}</p>
+                          )}
+                          {meme.vote_count !== null && (
+                            <p className="text-xs font-semibold text-slate-500 mt-1.5">
+                              {t.competitions.voteCount(meme.vote_count)}
+                            </p>
+                          )}
+                        </div>
                       </div>
-                    )}
-                    {isVoted && !isClosed && (
-                      <div className="absolute top-2 right-2 w-6 h-6 bg-green-500 rounded-full flex items-center justify-center">
-                        <svg className="w-3.5 h-3.5 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={3}>
-                          <path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" />
-                        </svg>
-                      </div>
-                    )}
-                  </div>
-                  <div className="p-3">
-                    <p className="text-sm font-medium text-slate-700 truncate">
-                      {meme.title ?? <span className="text-slate-400 italic font-normal">{t.competitions.untitled}</span>}
-                    </p>
-                    {meme.owner_name && (
-                      <p className="text-xs text-slate-400 mt-0.5 truncate">{meme.owner_name}</p>
-                    )}
-                    {isClosed && meme.vote_count !== null && (
-                      <p className="text-xs font-semibold text-slate-500 mt-1.5">
-                        {t.competitions.voteCount(meme.vote_count)}
-                      </p>
-                    )}
-                    {canVote && (
-                      <button
-                        onClick={() => toggleSelect(meme.id)}
-                        disabled={isMaxed}
-                        className={`mt-2 w-full text-xs font-semibold py-1.5 rounded-lg transition-colors ${
-                          isSelected
-                            ? 'bg-iaso-600 text-white hover:bg-iaso-700'
-                            : isMaxed
-                            ? 'bg-slate-100 text-slate-300 cursor-not-allowed'
-                            : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
+                    )
+                  })}
+                </div>
+              </div>
+            )}
+
+            {/* All memes (active) or rest (closed) */}
+            {rest.length > 0 && (
+              <div>
+                <div className="mb-4">
+                  <h2 className="text-xs font-semibold text-slate-500 uppercase tracking-widest">
+                    {isClosed ? t.competitions.otherMemes : t.competitions.memes}
+                  </h2>
+                  <p className="text-xs text-slate-400 mt-1">{t.competitions.doubleClickHint}</p>
+                </div>
+                <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-4">
+                  {rest.map((meme) => {
+                    const isVoted = existingVotes.has(meme.id)
+                    const isSelected = selected.has(meme.id)
+                    const isMaxed = selected.size >= 3 && !isSelected
+
+                    return (
+                      <div
+                        key={meme.id}
+                        onDoubleClick={() => setLightbox(meme)}
+                        className={`relative bg-white rounded-xl border-2 overflow-hidden transition-all duration-200 hover:scale-[1.2] hover:z-10 hover:shadow-2xl cursor-pointer ${
+                          isVoted
+                            ? 'border-green-400'
+                            : isSelected
+                            ? 'border-iaso-500 shadow-md'
+                            : 'border-slate-200'
                         }`}
                       >
-                        {isSelected ? t.competitions.selected : t.competitions.select}
-                      </button>
-                    )}
-                  </div>
+                        <div className="bg-slate-100 relative">
+                          {/* eslint-disable-next-line @next/next/no-img-element */}
+                          <img
+                            src={meme.image_url}
+                            alt={meme.title ?? 'Mème'}
+                            className="w-full h-auto"
+                          />
+                          {isVoted && !isClosed && (
+                            <div className="absolute top-2 right-2 w-6 h-6 bg-green-500 rounded-full flex items-center justify-center">
+                              <svg className="w-3.5 h-3.5 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={3}>
+                                <path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" />
+                              </svg>
+                            </div>
+                          )}
+                        </div>
+                        <div className="p-3">
+                          <p className="text-sm font-medium text-slate-700 truncate">
+                            {meme.title ?? <span className="text-slate-400 italic font-normal">{t.competitions.untitled}</span>}
+                          </p>
+                          {meme.owner_name && (
+                            <p className="text-xs text-slate-400 mt-0.5 truncate">{meme.owner_name}</p>
+                          )}
+                          {isClosed && meme.vote_count !== null && (
+                            <p className="text-xs font-semibold text-slate-500 mt-1.5">
+                              {t.competitions.voteCount(meme.vote_count)}
+                            </p>
+                          )}
+                          {canVote && (
+                            <button
+                              onClick={() => toggleSelect(meme.id)}
+                              disabled={isMaxed}
+                              className={`mt-2 w-full text-xs font-semibold py-1.5 rounded-lg transition-colors ${
+                                isSelected
+                                  ? 'bg-iaso-600 text-white hover:bg-iaso-700'
+                                  : isMaxed
+                                  ? 'bg-slate-100 text-slate-300 cursor-not-allowed'
+                                  : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
+                              }`}
+                            >
+                              {isSelected ? t.competitions.selected : t.competitions.select}
+                            </button>
+                          )}
+                        </div>
+                      </div>
+                    )
+                  })}
                 </div>
-              )
-            })}
-          </div>
+              </div>
+            )}
+          </>
         )}
 
       </div>
