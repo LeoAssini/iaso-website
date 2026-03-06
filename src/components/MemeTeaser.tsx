@@ -24,16 +24,10 @@ export default function MemeTeaser() {
             </p>
             <div className="mt-8 flex flex-col sm:flex-row gap-3 justify-center md:justify-start">
               <Link
-                href="/vote"
+                href="/competitions"
                 className="px-7 py-3 bg-white text-iaso-950 font-semibold rounded-lg hover:bg-iaso-100 transition-colors text-sm"
               >
                 {m.cta1}
-              </Link>
-              <Link
-                href="/winners"
-                className="px-7 py-3 border border-slate-600 text-slate-300 hover:text-white hover:border-slate-400 font-semibold rounded-lg transition-colors text-sm"
-              >
-                {m.cta2}
               </Link>
             </div>
           </div>

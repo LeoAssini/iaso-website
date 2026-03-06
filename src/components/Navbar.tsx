@@ -49,8 +49,7 @@ export default function Navbar() {
   const links = [
     { href: '/', label: t.nav.home },
     { href: '/about', label: t.nav.about },
-    { href: '/vote', label: t.nav.vote },
-    { href: '/winners', label: t.nav.winners },
+    { href: '/competitions', label: t.nav.competitions },
   ]
 
   return (
@@ -62,7 +61,7 @@ export default function Navbar() {
             IASO
           </span>
           <span className="hidden sm:inline text-slate-600 font-normal text-sm">
-            Intelligence artificielle et société
+            {t.nav.subtitle}
           </span>
         </Link>
 

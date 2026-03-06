@@ -80,7 +80,7 @@ export default function ProfilePage() {
   if (loading) {
     return (
       <div className="min-h-screen bg-slate-50 pt-16 flex items-center justify-center">
-        <p className="text-slate-400 text-sm">Chargement…</p>
+        <p className="text-slate-400 text-sm">{t.profile.loading}</p>
       </div>
     )
   }
@@ -135,7 +135,7 @@ export default function ProfilePage() {
                 </div>
                 <div className="p-3">
                   <p className="text-sm font-medium text-slate-700 truncate">
-                    {meme.title ?? <span className="text-slate-400 italic font-normal">Sans titre</span>}
+                    {meme.title ?? <span className="text-slate-400 italic font-normal">{t.profile.untitled}</span>}
                   </p>
                   {meme.competitions?.name && (
                     <p className="text-xs text-slate-400 mt-0.5 truncate">{meme.competitions.name}</p>
