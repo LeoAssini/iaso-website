@@ -2,7 +2,9 @@
   "permissions": {
     "allow": [
       "Bash(npm run build:*)",
-      "Bash(npm install:*)"
+      "Bash(npm install:*)",
+      "Bash(npx tsc --noEmit)",
+      "Bash(git add src/app/admin/page.tsx src/app/layout.tsx src/app/profile/page.tsx src/components/MemeTeaser.tsx src/components/Navbar.tsx src/lib/translations.ts src/app/competitions/)"
     ]
   }
 }
