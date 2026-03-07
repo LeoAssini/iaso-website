@@ -13,6 +13,7 @@ type Competition = {
   name: string
   is_active: boolean
   created_at: string
+  memes: { vote_count: number | null }[]
 }
 
 export default function CompetitionsPage() {
@@ -30,7 +31,7 @@ export default function CompetitionsPage() {
 
       const { data } = await supabase
         .from('competitions')
-        .select('id, name, is_active, created_at')
+        .select('id, name, is_active, created_at, memes(vote_count)')
         .order('created_at', { ascending: false })
 
       setCompetitions((data as Competition[]) ?? [])
@@ -76,15 +77,20 @@ export default function CompetitionsPage() {
                     })}
                   </p>
                 </div>
-                <span
-                  className={`text-xs font-semibold px-3 py-1 rounded-full ${
-                    comp.is_active
-                      ? 'bg-green-100 text-green-700'
-                      : 'bg-slate-100 text-slate-500'
-                  }`}
-                >
-                  {comp.is_active ? t.competitions.active : t.competitions.closed}
-                </span>
+                {(() => {
+                  const hasVotes = comp.memes.some(m => (m.vote_count ?? 0) > 0)
+                  const label = comp.is_active
+                    ? t.competitions.active
+                    : hasVotes ? t.competitions.completed : t.competitions.closed
+                  const cls = comp.is_active
+                    ? 'bg-green-100 text-green-700'
+                    : hasVotes ? 'bg-iaso-100 text-iaso-700' : 'bg-slate-100 text-slate-500'
+                  return (
+                    <span className={`text-xs font-semibold px-3 py-1 rounded-full ${cls}`}>
+                      {label}
+                    </span>
+                  )
+                })()}
               </Link>
             ))}
           </div>

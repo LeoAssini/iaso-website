@@ -50,6 +50,7 @@ export default function Navbar() {
     { href: '/', label: t.nav.home },
     { href: '/about', label: t.nav.about },
     { href: '/competitions', label: t.nav.competitions },
+    { href: '/leaderboard', label: t.nav.winners },
   ]
 
   return (

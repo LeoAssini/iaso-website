@@ -137,10 +137,10 @@ export default function CompetitionGalleryPage() {
   const podium = isClosed ? memes.slice(0, 3) : []
   const rest = isClosed ? memes.slice(3) : memes
 
-  const medalStyles: Record<number, { border: string; badge: string }> = {
-    1: { border: 'border-amber-400', badge: 'bg-amber-400 text-white' },
-    2: { border: 'border-slate-400', badge: 'bg-slate-400 text-white' },
-    3: { border: 'border-orange-400', badge: 'bg-orange-400 text-white' },
+  const medalStyles: Record<number, { border: string; badge: string; bg: string }> = {
+    1: { border: 'border-yellow-400', badge: 'bg-gradient-to-br from-yellow-300 to-amber-500 text-amber-900 shadow-sm', bg: 'bg-gradient-to-b from-yellow-100 to-amber-200' },
+    2: { border: 'border-slate-300', badge: 'bg-gradient-to-br from-slate-200 to-slate-400 text-slate-700 shadow-sm', bg: 'bg-gradient-to-b from-slate-50 to-slate-100' },
+    3: { border: 'border-stone-400', badge: 'bg-gradient-to-br from-amber-600 to-amber-900 text-amber-100 shadow-sm', bg: 'bg-gradient-to-b from-stone-50/60 to-stone-100/60' },
   }
 
   return (
@@ -211,19 +211,17 @@ export default function CompetitionGalleryPage() {
                 <h2 className="text-xs font-semibold text-slate-500 uppercase tracking-widest mb-4">
                   {t.competitions.podium}
                 </h2>
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-                  {podium.map((meme, index) => {
-                    const rank = index + 1
+                {(() => {
+                  const card = (meme: Meme, rank: number) => {
                     const style = medalStyles[rank]
                     return (
                       <div
-                        key={meme.id}
                         onDoubleClick={() => setLightbox(meme)}
-                        className={`bg-white rounded-xl border-2 overflow-hidden cursor-pointer hover:shadow-lg transition-shadow ${style.border}`}
+                        className={`rounded-xl border-2 overflow-hidden cursor-pointer hover:shadow-lg transition-shadow ${style.border} ${style.bg}`}
                       >
-                        <div className="bg-slate-100 relative">
+                        <div className="bg-slate-100 relative h-48">
                           {/* eslint-disable-next-line @next/next/no-img-element */}
-                          <img src={meme.image_url} alt={meme.title ?? 'Mème'} className="w-full h-auto" />
+                          <img src={meme.image_url} alt={meme.title ?? 'Mème'} className="w-full h-full object-cover" />
                           <div className={`absolute top-2 left-2 w-8 h-8 rounded-full flex items-center justify-center text-sm font-bold ${style.badge}`}>
                             {rank}
                           </div>
@@ -243,8 +241,23 @@ export default function CompetitionGalleryPage() {
                         </div>
                       </div>
                     )
-                  })}
-                </div>
+                  }
+                  return (
+                    <div className="flex flex-col items-center gap-4">
+                      {podium[0] && (
+                        <div className="w-full max-w-xs">
+                          {card(podium[0], 1)}
+                        </div>
+                      )}
+                      {podium.length > 1 && (
+                        <div className="w-full max-w-[656px] grid grid-cols-2 gap-4">
+                          {podium[1] && card(podium[1], 2)}
+                          {podium[2] && card(podium[2], 3)}
+                        </div>
+                      )}
+                    </div>
+                  )
+                })()}
               </div>
             )}
 
