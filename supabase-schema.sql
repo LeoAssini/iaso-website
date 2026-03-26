@@ -47,13 +47,20 @@ create table public.profiles (
   id           uuid primary key references auth.users(id) on delete cascade,
   email        text,
   display_name text,
-  is_admin     boolean not null default false
+  is_admin     boolean not null default false,
+  is_approved  boolean not null default false
 );
 
 alter table public.profiles enable row level security;
 
 create policy "profiles_public_read"
   on public.profiles for select using (true);
+
+create policy "profiles_admin_update"
+  on public.profiles for update
+  using (
+    exists (select 1 from public.profiles where id = auth.uid() and is_admin = true)
+  );
 
 -- Auto-create/update profile on every sign-in
 create or replace function public.handle_new_user()

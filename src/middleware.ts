@@ -54,6 +54,22 @@ export async function middleware(request: NextRequest) {
     }
   }
 
+  // Protect approval-gated routes — must be logged in AND approved (or admin)
+  const approvalRoutes = ['/competitions', '/profile', '/leaderboard']
+  if (approvalRoutes.some((r) => request.nextUrl.pathname.startsWith(r))) {
+    if (user) {
+      const { data: profile } = await supabase
+        .from('profiles')
+        .select('is_approved, is_admin')
+        .eq('id', user.id)
+        .single()
+
+      if (!profile?.is_admin && !profile?.is_approved) {
+        return NextResponse.redirect(new URL('/pending-approval', request.url))
+      }
+    }
+  }
+
   return supabaseResponse
 }
 

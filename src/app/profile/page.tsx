@@ -7,7 +7,7 @@ import { useRouter } from 'next/navigation'
 import { createClient } from '@/lib/supabase/client'
 import { useLanguage } from '@/contexts/LanguageContext'
 
-type Profile = { display_name: string | null; email: string | null; is_admin: boolean }
+type Profile = { display_name: string | null; email: string | null; is_admin: boolean; is_approved: boolean }
 
 type Meme = {
   id: string
@@ -45,7 +45,7 @@ export default function ProfilePage() {
 
       const { data: prof } = await supabase
         .from('profiles')
-        .select('display_name, email, is_admin')
+        .select('display_name, email, is_admin, is_approved')
         .eq('id', user.id)
         .single()
 
@@ -53,6 +53,8 @@ export default function ProfilePage() {
 
       // Admins belong in /admin
       if (prof.is_admin) { router.replace('/admin'); return }
+
+      if (!prof.is_approved) { router.replace('/pending-approval'); return }
 
       setProfile(prof)
 

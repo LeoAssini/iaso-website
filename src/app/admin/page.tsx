@@ -14,7 +14,7 @@ type Competition = {
   created_at: string
 }
 
-type Profile = { id: string; display_name: string | null; email: string | null }
+type Profile = { id: string; display_name: string | null; email: string | null; is_approved: boolean; is_admin: boolean }
 
 type ProfileMeme = {
   id: string
@@ -44,6 +44,7 @@ export default function AdminPage() {
   const a = t.admin
 
   const [userEmail, setUserEmail] = useState('')
+  const [activeTab, setActiveTab] = useState<'competitions' | 'users'>('competitions')
 
   // Competitions
   const [competitions, setCompetitions] = useState<Competition[]>([])
@@ -104,8 +105,8 @@ export default function AdminPage() {
       setLoadingMyMemes(false)
     })
     fetchCompetitions()
-    supabase.from('profiles').select('id, display_name, email').order('display_name')
-      .then(({ data }) => setProfiles(data ?? []))
+    supabase.from('profiles').select('id, display_name, email, is_approved, is_admin').order('display_name')
+      .then(({ data }) => setProfiles((data ?? []) as Profile[]))
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
@@ -263,6 +264,21 @@ export default function AdminPage() {
     if (selectedComp) fetchMemes(selectedComp.id)
   }
 
+  async function fetchProfiles() {
+    const { data } = await supabase.from('profiles').select('id, display_name, email, is_approved, is_admin').order('display_name')
+    setProfiles((data ?? []) as Profile[])
+  }
+
+  async function approveUser(userId: string) {
+    await supabase.from('profiles').update({ is_approved: true }).eq('id', userId)
+    fetchProfiles()
+  }
+
+  async function revokeUser(userId: string) {
+    await supabase.from('profiles').update({ is_approved: false }).eq('id', userId)
+    fetchProfiles()
+  }
+
   return (
     <div className="min-h-screen bg-slate-50 pt-16 pb-16">
       <div className="max-w-5xl mx-auto px-6 py-10">
@@ -298,6 +314,37 @@ export default function AdminPage() {
             </button>
           </div>
         </div>
+
+        {/* Tab toggle */}
+        {!previewMode && (
+          <div className="flex gap-1 mb-8 bg-slate-100 rounded-lg p-1 w-fit">
+            <button
+              onClick={() => setActiveTab('competitions')}
+              className={`text-sm font-semibold px-4 py-2 rounded-md transition-colors ${
+                activeTab === 'competitions'
+                  ? 'bg-white text-slate-900 shadow-sm'
+                  : 'text-slate-500 hover:text-slate-700'
+              }`}
+            >
+              {a.competitions}
+            </button>
+            <button
+              onClick={() => setActiveTab('users')}
+              className={`text-sm font-semibold px-4 py-2 rounded-md transition-colors ${
+                activeTab === 'users'
+                  ? 'bg-white text-slate-900 shadow-sm'
+                  : 'text-slate-500 hover:text-slate-700'
+              }`}
+            >
+              {a.users}
+              {profiles.filter((p) => !p.is_approved && !p.is_admin).length > 0 && (
+                <span className="ml-2 bg-amber-100 text-amber-700 text-xs font-bold px-1.5 py-0.5 rounded-full">
+                  {profiles.filter((p) => !p.is_approved && !p.is_admin).length}
+                </span>
+              )}
+            </button>
+          </div>
+        )}
 
         {/* Preview mode — user view */}
         {previewMode ? (
@@ -507,6 +554,77 @@ export default function AdminPage() {
               )}
             </div>
           )
+        ) : activeTab === 'users' ? (
+        /* Users management */
+        <div>
+          {/* Pending users */}
+          <div className="mb-10">
+            <h2 className="text-xs font-semibold text-slate-500 uppercase tracking-widest mb-4">
+              {a.pendingUsers}
+            </h2>
+            {profiles.filter((p) => !p.is_approved && !p.is_admin).length === 0 ? (
+              <div className="text-center py-10 border-2 border-dashed border-slate-200 rounded-2xl">
+                <p className="text-slate-400 text-sm">{a.noPendingUsers}</p>
+              </div>
+            ) : (
+              <div className="flex flex-col gap-2">
+                {profiles.filter((p) => !p.is_approved && !p.is_admin).map((user) => (
+                  <div key={user.id} className="bg-white rounded-xl border border-amber-200 p-4 flex items-center justify-between">
+                    <div className="flex items-center gap-3">
+                      <div className="w-9 h-9 rounded-full bg-amber-100 text-amber-700 text-xs font-bold flex items-center justify-center flex-shrink-0">
+                        {(user.display_name ?? user.email ?? '?').split(' ').map((w) => w[0]).join('').slice(0, 2).toUpperCase()}
+                      </div>
+                      <div>
+                        <p className="text-sm font-medium text-slate-800">{user.display_name ?? user.email}</p>
+                        {user.display_name && <p className="text-xs text-slate-400">{user.email}</p>}
+                      </div>
+                    </div>
+                    <button
+                      onClick={() => approveUser(user.id)}
+                      className="text-xs font-semibold text-emerald-600 hover:text-emerald-800 border border-emerald-200 hover:border-emerald-400 rounded-md px-3 py-1.5 transition-colors"
+                    >
+                      {a.approve}
+                    </button>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+
+          {/* Approved users */}
+          <div>
+            <h2 className="text-xs font-semibold text-slate-500 uppercase tracking-widest mb-4">
+              {a.approvedUsers}
+            </h2>
+            {profiles.filter((p) => p.is_approved && !p.is_admin).length === 0 ? (
+              <div className="text-center py-10 border-2 border-dashed border-slate-200 rounded-2xl">
+                <p className="text-slate-400 text-sm">{a.noApprovedUsers}</p>
+              </div>
+            ) : (
+              <div className="flex flex-col gap-2">
+                {profiles.filter((p) => p.is_approved && !p.is_admin).map((user) => (
+                  <div key={user.id} className="bg-white rounded-xl border border-slate-200 p-4 flex items-center justify-between">
+                    <div className="flex items-center gap-3">
+                      <div className="w-9 h-9 rounded-full bg-iaso-100 text-iaso-700 text-xs font-bold flex items-center justify-center flex-shrink-0">
+                        {(user.display_name ?? user.email ?? '?').split(' ').map((w) => w[0]).join('').slice(0, 2).toUpperCase()}
+                      </div>
+                      <div>
+                        <p className="text-sm font-medium text-slate-800">{user.display_name ?? user.email}</p>
+                        {user.display_name && <p className="text-xs text-slate-400">{user.email}</p>}
+                      </div>
+                    </div>
+                    <button
+                      onClick={() => revokeUser(user.id)}
+                      className="text-xs font-semibold text-red-400 hover:text-red-600 border border-red-200 hover:border-red-400 rounded-md px-3 py-1.5 transition-colors"
+                    >
+                      {a.revoke}
+                    </button>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        </div>
         ) : (
         <>
         {/* Competitions section */}

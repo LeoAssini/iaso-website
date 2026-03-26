@@ -44,6 +44,13 @@ export default function CompetitionGalleryPage() {
       const { data: { user } } = await supabase.auth.getUser()
       if (!user) { router.replace(`/login?next=/competitions/${id}`); return }
 
+      const { data: profile } = await supabase
+        .from('profiles')
+        .select('is_approved, is_admin')
+        .eq('id', user.id)
+        .single()
+      if (!profile?.is_admin && !profile?.is_approved) { router.replace('/pending-approval'); return }
+
       setUserId(user.id)
 
       const { data: comp } = await supabase

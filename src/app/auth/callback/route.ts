@@ -48,5 +48,24 @@ export async function GET(request: NextRequest) {
   const { error } = await supabase.auth.exchangeCodeForSession(code)
   if (error) return errResponse
 
+  // Redirect unapproved users to the pending page instead of the original destination
+  const { data: { user } } = await supabase.auth.getUser()
+  if (user) {
+    const { data: profile } = await supabase
+      .from('profiles')
+      .select('is_approved, is_admin')
+      .eq('id', user.id)
+      .single()
+
+    if (profile && !profile.is_admin && !profile.is_approved) {
+      const pendingResponse = NextResponse.redirect(`${origin}/pending-approval`)
+      response.cookies.getAll().forEach((c) =>
+        pendingResponse.cookies.set(c.name, c.value)
+      )
+      pendingResponse.cookies.delete('auth_next')
+      return pendingResponse
+    }
+  }
+
   return response
 }

@@ -93,6 +93,13 @@ export default function LeaderboardPage() {
       const { data: { user } } = await supabase.auth.getUser()
       if (!user) { router.replace('/login?next=/leaderboard'); return }
 
+      const { data: profile } = await supabase
+        .from('profiles')
+        .select('is_approved, is_admin')
+        .eq('id', user.id)
+        .single()
+      if (!profile?.is_admin && !profile?.is_approved) { router.replace('/pending-approval'); return }
+
       const { data } = await supabase
         .from('memes')
         .select('owner_name, vote_count, competition_id, competitions(is_active)')
